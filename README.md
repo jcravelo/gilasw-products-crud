@@ -33,6 +33,7 @@ docker compose up
 ```
 
 That single command:
+
 1. starts MariaDB (with a persistent named volume) and waits until it is healthy;
 2. boots the backend, which installs dependencies if needed, generates the app key,
    runs migrations **and seeds**, then runs the **import pipeline** to populate the
@@ -43,12 +44,12 @@ First boot pulls images and runs `npm install`, so allow a couple of minutes.
 
 ### URLs & ports
 
-| Service     | URL                                   | Notes |
-|-------------|---------------------------------------|-------|
-| Frontend    | http://localhost:83                   | Vue 3 SPA |
-| Backend API | http://localhost:82/api/v1            | health: `GET /api/v1/health`, `GET /up` |
-| Database    | localhost:3306                        | MariaDB `gilasw_crud_products`, user `gilasw` / `gilasw` (root / root) |
-| phpMyAdmin  | http://localhost:8080                 | server `mysqlqm`; log in as `gilasw` / `gilasw` |
+| Service     | URL                        | Notes                                                                  |
+| ----------- | -------------------------- | ---------------------------------------------------------------------- |
+| Frontend    | http://localhost:83        | Vue 3 SPA                                                              |
+| Backend API | http://localhost:82/api/v1 | health: `GET /api/v1/health`, `GET /up`                                |
+| Database    | localhost:3306             | MariaDB `gilasw_crud_products`, user `gilasw` / `gilasw` (root / root) |
+| phpMyAdmin  | http://localhost:8080      | server `mysqlqm`; log in as `gilasw` / `gilasw`                        |
 
 ### Common commands
 
@@ -65,16 +66,16 @@ docker compose down -v         # stop and wipe the DB volume
 
 All endpoints are under `/api/v1` and return JSON.
 
-| Method | Path | Purpose |
-|--------|------|---------|
-| GET    | `/products` | List + search (`q`, `category_id`, `status_id`, `all`, `sort`, `dir`, `page`, `per_page`) |
-| GET    | `/products/{id}` | Fetch one product |
-| POST   | `/products` | Create |
-| PUT/PATCH | `/products/{id}` | Update |
-| DELETE | `/products/{id}` | Soft delete |
-| GET    | `/categories`, `/statuses` | Reference data for selectors |
-| POST   | `/checkout` | Purchase (fake payment, atomic stock decrement) |
-| POST   | `/import` | Run the import pipeline; returns the per-row report |
+| Method    | Path                       | Purpose                                                                                   |
+| --------- | -------------------------- | ----------------------------------------------------------------------------------------- |
+| GET       | `/products`                | List + search (`q`, `category_id`, `status_id`, `all`, `sort`, `dir`, `page`, `per_page`) |
+| GET       | `/products/{id}`           | Fetch one product                                                                         |
+| POST      | `/products`                | Create                                                                                    |
+| PUT/PATCH | `/products/{id}`           | Update                                                                                    |
+| DELETE    | `/products/{id}`           | Soft delete                                                                               |
+| GET       | `/categories`, `/statuses` | Reference data for selectors                                                              |
+| POST      | `/checkout`                | Purchase (fake payment, atomic stock decrement)                                           |
+| POST      | `/import`                  | Run the import pipeline; returns the per-row report                                       |
 
 ```bash
 # Search the catalog (public default: only sellable products)
@@ -109,20 +110,20 @@ the catalog upholds integrity.
 (`App\Services\Import`) with single-responsibility stages. One bad row never aborts the
 batch; every row produces a result, so nothing is silently dropped.
 
-- *Normalize:* trim names, strip currency symbols (`$29.99` → `29.99`), clamp negative
+- _Normalize:_ trim names, strip currency symbols (`$29.99` → `29.99`), clamp negative
   stock (`-5` → `0`), resolve category ids. **Date-serial weight trap:** several
   `weight_kg` cells hold Excel date serials (~46,000); any weight above a plausibility
   ceiling (1000 kg; the heaviest real item is 35 kg) is treated as corrupted and stored
   as `NULL` — never as a 46,000 kg weight.
-- *Validate:* reject with a specific reason (missing name, non-numeric price, unknown
+- _Validate:_ reject with a specific reason (missing name, non-numeric price, unknown
   category); defensively gate status so risky-but-valid rows import disabled, not live.
-- *De-duplicate (SKU policy):* `products.sku` is `UNIQUE`, so a SKU yields at most one
+- _De-duplicate (SKU policy):_ `products.sku` is `UNIQUE`, so a SKU yields at most one
   product. **Exact duplicates collapse**; **conflicting duplicates** keep one
   representative flagged **"for check"** (status 2) for an analyst, and the variants are
   reported but not imported. Where a collision is genuinely two products, the resolution
   is to re-key one to a new SKU — the pipeline flags this for a human rather than
   auto-minting SKUs.
-- *Status gating (0 = disable, 1 = enable, 2 = for check):* zero-price (`MB-001`,
+- _Status gating (0 = disable, 1 = enable, 2 = for check):_ zero-price (`MB-001`,
   `YM-015`) and out-of-stock rows import disabled; duplicate-SKU conflicts import
   for-check; everything else enabled.
 
