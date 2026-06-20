@@ -4,9 +4,11 @@ namespace Tests\Feature;
 
 use App\Models\Order;
 use App\Models\Product;
+use App\Models\User;
 use Database\Seeders\CategorySeeder;
 use Database\Seeders\StatusSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class OrderApiTest extends TestCase
@@ -17,6 +19,7 @@ class OrderApiTest extends TestCase
     {
         parent::setUp();
         $this->seed([StatusSeeder::class, CategorySeeder::class]);
+        Sanctum::actingAs(User::factory()->create()); // app requires login
     }
 
     private function makeOrder(): Order

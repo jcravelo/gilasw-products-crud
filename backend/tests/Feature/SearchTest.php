@@ -3,9 +3,11 @@
 namespace Tests\Feature;
 
 use App\Models\Product;
+use App\Models\User;
 use Database\Seeders\CategorySeeder;
 use Database\Seeders\StatusSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class SearchTest extends TestCase
@@ -16,6 +18,7 @@ class SearchTest extends TestCase
     {
         parent::setUp();
         $this->seed([StatusSeeder::class, CategorySeeder::class]);
+        Sanctum::actingAs(User::factory()->create()); // app requires login
 
         Product::factory()->create(['name' => 'Running Shoes', 'sku' => 'RS-001', 'category_id' => 9]);
         Product::factory()->create(['name' => 'Wireless Mouse', 'sku' => 'WM-042', 'category_id' => 1]);

@@ -24,6 +24,40 @@ A decoupled (headless) stack of three independent, containerized tiers:
 - **Infrastructure** — Docker Compose: `backend`, `frontend`, `mysqlqm` (DB),
   `phpmyadmin`, on a shared bridge network. Config via env / `.env`.
 
+## Epics & roadmap
+
+The solution was built and delivered epic by epic. Everything below is **implemented and
+verified** unless marked _planned_.
+
+| Epic | Scope                                                                          | Status     |
+| ---- | ------------------------------------------------------------------------------ | ---------- |
+| E1   | Infrastructure — one-command Docker stack (backend, frontend, DB, phpMyAdmin)  | ✅ done    |
+| E2   | Database schema & migrations (status, categories, products, seed_products)     | ✅ done    |
+| E3   | Import pipeline — normalize → validate → de-duplicate → report                 | ✅ done    |
+| E4   | Product CRUD API (versioned, validated, Resource-shaped)                       | ✅ done    |
+| E5   | Catalog search (name / SKU / category, injection-safe)                         | ✅ done    |
+| E6   | Purchase / checkout — fake payment + atomic, overselling-safe stock            | ✅ done    |
+| E7   | Vue 3 SPA — catalog/search, CRUD, cart/checkout, import report                 | ✅ done    |
+| E8   | Security & cross-cutting — SQLi/XSS safety, error contract, CORS, throttling   | ✅ done    |
+| E9   | Automated tests (41 tests / 108 assertions)                                    | ✅ done    |
+| E10  | Documentation & delivery (this README, Dockerized run, GitHub)                 | ✅ done    |
+| E11  | Order history — orders list + per-order item detail                            | ✅ done    |
+| E12  | Users & basic login (Sanctum) + user CRUD (seeded demo account)                | ✅ done    |
+| E13  | Require authentication — the whole app is behind login                          | ✅ done    |
+
+E12 also leaned the schema to challenge-only tables — Laravel's unused default `cache`,
+`jobs`, `password_reset_tokens` and `sessions` tables were removed; only `users` remains
+(plus Sanctum's `personal_access_tokens`).
+
+**The application requires login.** Every API endpoint except `/login` (and `/health`)
+needs a bearer token, and the SPA shows only the login screen until you sign in.
+
+**Demo login:** `demo@email.com` / `demo` (seeded). The login screen pre-fills it.
+
+**What you need to start everything:** just Docker Desktop. `docker compose up` boots all
+tiers, and the backend self-bootstraps — migrate → seed reference data → run the import
+pipeline → serve — so the catalog is populated and the app is usable with no extra steps.
+
 ## Quick start
 
 Requires Docker Desktop. From the repository root:
@@ -78,6 +112,14 @@ All endpoints are under `/api/v1` and return JSON.
 | GET       | `/orders`                  | List placed orders (paginated; `id`, `reference`, `status`, `total`, `items_count`)       |
 | GET       | `/orders/{id}`             | One order with its sold line items (snapshotted prices)                                   |
 | POST      | `/import`                  | Run the import pipeline; returns the per-row report                                       |
+| POST      | `/login`                   | Authenticate; returns a bearer token + the user                                          |
+| POST      | `/logout` 🔒               | Revoke the current token                                                                  |
+| GET       | `/me` 🔒                   | The authenticated user                                                                    |
+| —         | `/users` 🔒                | User CRUD (`index`/`show`/`store`/`update`/`destroy`), bearer-token protected             |
+
+🔒 marks endpoints that require `Authorization: Bearer <token>` (from `/login`). As of
+E13 the **whole app is behind login**: every endpoint except `/login` and `/health`
+requires a token — so treat all the rows above except `/login` as 🔒.
 
 ```bash
 # Search the catalog (public default: only sellable products)
@@ -107,6 +149,13 @@ versioned API, and container parity across tiers. The SPA never touches the DB.
 all-string `seed_products` staging table; the import pipeline writes clean, typed,
 validated rows into the strict `products` catalog. Staging preserves the raw evidence;
 the catalog upholds integrity.
+
+**Seeders vs. import.** Laravel seeders carry ordinary **reference/fixture data** —
+`StatusSeeder`, `CategorySeeder` (and the planned demo-user seeder in E12). The
+intentionally-malformed product rows are deliberately **not** seeded into the catalog:
+they are loaded into the `seed_products` staging table and run through the import
+pipeline, which is the heart of the challenge. Seeding handles the trustworthy fixtures;
+the pipeline handles the untrusted data.
 
 **Import strategy — normalize → validate → de-duplicate → report.** A layered service
 (`App\Services\Import`) with single-responsibility stages. One bad row never aborts the
@@ -155,6 +204,22 @@ canonical name, versus a free-string or brittle enum.
 it returns a pseudo transaction reference and (by config) always succeeds. This is
 intentional, per the brief.
 
+**Authentication — basic, token-based (Sanctum), required app-wide.** `/login` checks
+credentials against the `users` table and issues a Sanctum personal-access token; the SPA
+stores it and sends it as a bearer token. The **entire application is gated** (E13): every
+API route except `/login`/`/health` is behind `auth:sanctum`, and a router guard sends any
+unauthenticated visitor to the login screen. The token is the session — no server-side
+session table (kept stateless, consistent with the schema cleanup). Deliberately minimal —
+enough to demonstrate auth and user management. The schema was leaned to
+challenge-only tables: Laravel's default `cache`/`jobs`/`password_reset_tokens`/`sessions`
+tables were removed and the `.env` drivers set to `file`/`sync`/`array` so nothing depends
+on them.
+
+**Seeders are standard Laravel fixtures.** `UserSeeder` (the demo account),
+`StatusSeeder` and `CategorySeeder` are textbook reference-data seeders — distinct from
+the malformed product rows, which go through the import pipeline rather than being seeded
+into the catalog.
+
 ## Seed data-quality notes
 
 The seed was audited and curated before import; the malformed cases are retained behind
@@ -176,10 +241,11 @@ staging rows → **88 catalog products (81 enabled / 6 disabled / 1 for-check)**
 docker compose exec backend php artisan test
 ```
 
-37 tests / 93 assertions cover the graded core: every normalization rule, the
+61 tests / 153 assertions cover the graded core: every normalization rule, the
 date-serial trap, duplicate-SKU resolution, the 81/6/1 status split, idempotency, CRUD +
-each validation failure, search (incl. injection-safety), and the checkout/overselling
-guard.
+each validation failure, search (incl. injection-safety), the checkout/overselling
+guard, the orders list/detail endpoints, login + user CRUD, and that every protected
+endpoint returns 401 without a token.
 
 ## Project layout
 

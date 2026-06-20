@@ -10,6 +10,7 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         $this->call([
+            UserSeeder::class,
             StatusSeeder::class,
             CategorySeeder::class,
             SeedProductsSeeder::class,

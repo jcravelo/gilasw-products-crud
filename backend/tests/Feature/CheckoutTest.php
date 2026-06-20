@@ -3,9 +3,11 @@
 namespace Tests\Feature;
 
 use App\Models\Product;
+use App\Models\User;
 use Database\Seeders\CategorySeeder;
 use Database\Seeders\StatusSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class CheckoutTest extends TestCase
@@ -16,6 +18,7 @@ class CheckoutTest extends TestCase
     {
         parent::setUp();
         $this->seed([StatusSeeder::class, CategorySeeder::class]);
+        Sanctum::actingAs(User::factory()->create()); // app requires login
     }
 
     public function test_successful_purchase_decrements_stock_and_records_order(): void
