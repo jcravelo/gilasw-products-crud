@@ -15,6 +15,8 @@ validate → de-duplicate → report — is the core of the solution.
 
 ▶️ **[Watch a walkthrough of the web application](https://drive.google.com/file/d/18cm_j0BC90sXO5-GZTY7zfaSQMO8VS-v/view?usp=sharing)** — a preview of login, catalog/search, CRUD, purchase, orders, and the import report.
 
+📁 **[Project documentation folder](https://drive.google.com/drive/folders/1aiwLWtKmBPLsshV2fKla8Di3TikUBNUX?usp=sharing)** — supporting documentation of our work.
+
 ## Architecture
 
 A decoupled (headless) stack of three independent, containerized tiers:
