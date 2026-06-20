@@ -11,6 +11,10 @@ validate → de-duplicate → report — is the core of the solution.
 
 > Seed dataset (`seed-db.xls`) downloaded: **2026-06-18**.
 
+## Demo video
+
+▶️ **[Watch a walkthrough of the web application](https://drive.google.com/file/d/18cm_j0BC90sXO5-GZTY7zfaSQMO8VS-v/view?usp=sharing)** — a preview of login, catalog/search, CRUD, purchase, orders, and the import report.
+
 ## Architecture
 
 A decoupled (headless) stack of three independent, containerized tiers:
