@@ -1,0 +1,4 @@
+# Internal planning & challenge brief — not part of the delivered solution.
+# The runnable stack now lives at the repo root (docker-compose.yml), so the
+# whole docs/ planning area stays private.
+docs/

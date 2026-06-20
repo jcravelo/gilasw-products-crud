@@ -1,0 +1,101 @@
+name: gilasw-products-crud
+
+# One-command stack: `docker compose up` from the repo root.
+#  - mysqlqm   : MariaDB (utf8mb4), persistent named volume, healthcheck.
+#  - backend   : Laravel 12 API. On boot it installs deps if missing, waits for
+#                the DB to be healthy, then runs migrations — which load the
+#                curated seed-db (status / categories / seed_products).
+#  - frontend  : Vue 3 + Vite dev server (installs deps on boot).
+#  - phpmyadmin: DB inspection UI.
+
+services:
+  mysqlqm:
+    image: mariadb:10.1.38
+    hostname: mysqlqm
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    ports:
+      - "3306:3306"
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: gilasw_crud_products
+      MYSQL_USER: gilasw
+      MYSQL_PASSWORD: gilasw
+    volumes:
+      - gilasw_db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    networks:
+      - gilasw_network
+
+  backend:
+    image: laravelfans/laravel:12
+    hostname: backend
+    # The image's enabled Apache vhost serves /var/www/laravel/public, so the
+    # app is mounted there.
+    working_dir: /var/www/laravel
+    ports:
+      - "82:80"
+    restart: always
+    volumes:
+      - ./backend:/var/www/laravel
+    depends_on:
+      mysqlqm:
+        condition: service_healthy
+    # Self-bootstrapping: deps -> app key -> migrate+seed (schema + reference +
+    # staging) -> run the import pipeline (fills the products catalog) -> serve.
+    # The DB is already healthy (depends_on). migrate must succeed (&&) before
+    # serving; if it fails the container exits and restart:always retries. The
+    # import is best-effort (its outcome is in the report), so it never blocks boot.
+    command: >
+      sh -c "
+      [ -f vendor/autoload.php ] || composer install --no-interaction --prefer-dist --optimize-autoloader;
+      [ -f .env ] || cp .env.example .env;
+      grep -q '^APP_KEY=base64' .env || php artisan key:generate --force;
+      php artisan config:clear;
+      php artisan migrate --force --seed && { php artisan products:import || true; chmod -R 777 storage bootstrap/cache; apache2-foreground; }
+      "
+    networks:
+      - gilasw_network
+
+  frontend:
+    image: node:20-alpine
+    hostname: frontend
+    working_dir: /app
+    ports:
+      - "83:5173"
+    restart: always
+    volumes:
+      - ./frontend:/app
+    environment:
+      - API_TARGET=http://backend:80
+    command: sh -c "npm install && npm run dev -- --host"
+    depends_on:
+      - backend
+    networks:
+      - gilasw_network
+
+  phpmyadmin:
+    image: phpmyadmin
+    hostname: phpmyadmin
+    ports:
+      - "8080:80"
+    restart: always
+    environment:
+      - PMA_ARBITRARY=1
+      - PMA_HOST=mysqlqm
+    depends_on:
+      - mysqlqm
+    networks:
+      - gilasw_network
+
+volumes:
+  gilasw_db_data:
+
+networks:
+  gilasw_network:
+    driver: bridge
+    name: gilasw_net
