@@ -18,7 +18,11 @@ class OrderResource extends JsonResource
             'reference' => $this->reference,
             'status' => $this->status,
             'total' => $this->total,
-            'items' => OrderItemResource::collection($this->whenLoaded('items')),
+            'items_count' => $this->whenCounted('items'),
+            'items' => $this->when(
+                $this->resource->relationLoaded('items'),
+                fn () => OrderItemResource::collection($this->items),
+            ),
             'created_at' => $this->created_at,
         ];
     }

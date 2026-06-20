@@ -30,6 +30,7 @@ async function placeOrder() {
   <div v-if="order" class="notice success">
     Payment accepted (fake). Order <strong>#{{ order.id }}</strong> —
     reference <strong>{{ order.reference }}</strong>, total <strong>{{ order.total }}</strong>.
+    <RouterLink :to="`/orders/${order.id}`">View order</RouterLink>
   </div>
   <div v-if="error" class="notice error">{{ error }}</div>
 

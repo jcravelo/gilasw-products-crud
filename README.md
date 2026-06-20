@@ -1,9 +1,9 @@
 # Gilasoft — E-Commerce Code Challenge
 
 A small but enterprise-grade e-commerce application: product CRUD, a hardened CSV/seed
-import, catalog search, and a fake-payment purchase flow — built to be judged on
-**data integrity, robustness against bad input, clean architecture, and operability**,
-not just "does it run".
+import, catalog search, a fake-payment purchase flow, and an order history (list →
+per-order item detail) — built to be judged on **data integrity, robustness against bad
+input, clean architecture, and operability**, not just "does it run".
 
 The seed dataset is **intentionally malformed** (date-serial weights, negative stock,
 duplicate SKUs, injection payloads, missing fields). Handling it cleanly — normalize →
@@ -75,6 +75,8 @@ All endpoints are under `/api/v1` and return JSON.
 | DELETE    | `/products/{id}`           | Soft delete                                                                               |
 | GET       | `/categories`, `/statuses` | Reference data for selectors                                                              |
 | POST      | `/checkout`                | Purchase (fake payment, atomic stock decrement)                                           |
+| GET       | `/orders`                  | List placed orders (paginated; `id`, `reference`, `status`, `total`, `items_count`)       |
+| GET       | `/orders/{id}`             | One order with its sold line items (snapshotted prices)                                   |
 | POST      | `/import`                  | Run the import pipeline; returns the per-row report                                       |
 
 ```bash

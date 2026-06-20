@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\CheckoutController;
 use App\Http\Controllers\Api\V1\ImportController;
+use App\Http\Controllers\Api\V1\OrderController;
 use App\Http\Controllers\Api\V1\ProductController;
 use App\Http\Controllers\Api\V1\ReferenceController;
 use Illuminate\Http\JsonResponse;
@@ -24,6 +25,10 @@ Route::prefix('v1')->middleware('throttle:120,1')->group(function () {
 
     // Product CRUD + search (search via ?q= on index).
     Route::apiResource('products', ProductController::class);
+
+    // Orders: list + per-order item detail (read-only).
+    Route::get('/orders', [OrderController::class, 'index']);
+    Route::get('/orders/{order}', [OrderController::class, 'show']);
 
     // Mutating / expensive endpoints: tighter throttle.
     Route::middleware('throttle:30,1')->group(function () {

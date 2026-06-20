@@ -9,6 +9,7 @@ const cart = useCart()
     <span class="brand">Gilasoft Store</span>
     <RouterLink to="/">Catalog</RouterLink>
     <RouterLink to="/products/new">New product</RouterLink>
+    <RouterLink to="/orders">Orders</RouterLink>
     <RouterLink to="/import">Import</RouterLink>
     <RouterLink to="/cart">
       Cart<span v-if="cart.count" class="cart-badge">{{ cart.count }}</span>
